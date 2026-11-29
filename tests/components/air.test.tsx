@@ -15,7 +15,7 @@ import { deps, NOW, snapshot } from "../helpers/airDeps";
 
 const headers = new Headers();
 const ready = async (query: Record<string, string> = { lat: "28.56", lon: "77.21", place: "Green Park, New Delhi", cc: "IN" }, now = NOW) =>
-  loadAirNowPage(query, headers, deps({ now: () => now }), new RateLimiter(99, 1000), "en");
+  loadAirNowPage({ params: query, headers, lang: "en" }, deps({ now: () => now }), new RateLimiter(99, 1000));
 
 describe("Air now", () => {
   it("shows the answer first, the day, the advice, the community card and the source", async () => {
@@ -46,14 +46,17 @@ describe("Air now", () => {
     const later = new Date(NOW.getTime() + 5 * 3_600_000);
     const offline = deps({ now: () => later, fetchAir: vi.fn(async () => ({ ok: false as const, error: "http" as const })) });
     offline.lastGood.set("28.6_77.2", snapshot());
-    const page = await loadAirNowPage({ lat: "28.56", lon: "77.21" }, headers, offline, new RateLimiter(9, 1000), "en");
+    const page = await loadAirNowPage({ params: { lat: "28.56", lon: "77.21" }, headers, lang: "en" }, offline, new RateLimiter(9, 1000));
     const { unmount } = render(<AirNowView page={page} lang="en" />);
     expect(screen.getByText(/This air reading is from/)).toBeInTheDocument();
     unmount();
     const muchLater = new Date(NOW.getTime() + 13 * 3_600_000);
     const stale = deps({ now: () => muchLater, fetchAir: offline.fetchAir, lastGood: offline.lastGood });
     render(
-      <AirNowView page={await loadAirNowPage({ lat: "28.56", lon: "77.21" }, headers, stale, new RateLimiter(9, 1000), "hi")} lang="hi" />,
+      <AirNowView
+        page={await loadAirNowPage({ params: { lat: "28.56", lon: "77.21" }, headers, lang: "hi" }, stale, new RateLimiter(9, 1000))}
+        lang="hi"
+      />,
     );
     expect(screen.getByText("अभी हवा का डेटा नहीं मिल पा रहा। हम अंदाज़ा नहीं लगाएँगे।")).toBeInTheDocument();
     expect(screen.queryByRole("group")).toBeNull();
@@ -141,7 +144,11 @@ describe("air pieces", () => {
       fetchAir: vi.fn(async () => ({ ok: true as const, value: { air: airOf(twoDays), timeZone: "Asia/Kolkata" } })),
       fetchWeather: vi.fn(async () => ({ ok: true as const, value: weatherOf(twoDays) })),
     });
-    const page = await loadAirNowPage({ lat: "28.56", lon: "77.21", place: "Green Park" }, headers, live, new RateLimiter(9, 1000), "en");
+    const page = await loadAirNowPage(
+      { params: { lat: "28.56", lon: "77.21", place: "Green Park" }, headers, lang: "en" },
+      live,
+      new RateLimiter(9, 1000),
+    );
     if (page.kind !== "ready") throw new Error(page.kind);
     expect(page.model.summary.windowDay).toBe("tomorrow");
     expect(page.community?.header).toMatch(/Best time outside tomorrow 7/);

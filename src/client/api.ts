@@ -29,10 +29,17 @@ export interface ApiOptions {
 
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
 
+/** The error's code, else the body's kind, else a plain HTTP error. */
+function codeOf(all: Record<string, unknown>, error: Record<string, unknown>): string {
+  if (typeof error.code === "string") return error.code;
+  if (typeof all.kind === "string") return all.kind;
+  return "http_error";
+}
+
 function errorOf(status: number, body: unknown): ApiRequestError {
   const all = record(body);
   const error = record(all.error);
-  const code = typeof error.code === "string" ? error.code : typeof all.kind === "string" ? all.kind : "http_error";
+  const code = codeOf(all, error);
   const message = typeof error.message === "string" ? error.message : "Something went wrong. Try again.";
   return new ApiRequestError(status, code, message, all);
 }

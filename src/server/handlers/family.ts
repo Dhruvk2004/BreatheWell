@@ -45,7 +45,7 @@ export async function createFamily(request: Request, deps: AppDeps): Promise<Res
       joinedVia: null,
     });
     tx.set(paths.user(uid), { familyId: fid, role: "admin", removedFrom: null, updatedAt: at }, { merge: true });
-    return writeCode(tx, code, fid, uid, now);
+    return writeCode(tx, { code, fid, uid, now });
   });
   if (result === "no_profile") return errorResponse(404, "no_profile", "Please sign in again.");
   if (result === "not_adult") return forbidden("BreatheWell accounts are for adults (18+).");

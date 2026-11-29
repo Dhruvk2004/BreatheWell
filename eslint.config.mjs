@@ -6,7 +6,8 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 /**
  * Code-quality rules, enforced by the linter so they cannot drift: files <= 200 lines,
  * functions <= 40 lines, no `any`, and no wall clock inside src/domain/ or src/ai/ (every
- * domain function takes an injected clock, so tests are deterministic).
+ * domain function takes an injected clock, so tests are deterministic). App code also keeps
+ * functions simple: complexity <= 12, at most 4 parameters, nesting <= 4 and no nested ternaries.
  */
 const WALL_CLOCK = [
   { object: "Date", property: "now", message: "Domain code takes an injected clock." },
@@ -34,6 +35,15 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       eqeqeq: ["error", "always"],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      complexity: ["error", 12],
+      "max-params": ["error", 4],
+      "max-depth": ["error", 4],
+      "no-nested-ternary": "error",
     },
   },
   {

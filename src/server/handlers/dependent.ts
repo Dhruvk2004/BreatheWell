@@ -54,14 +54,14 @@ export async function addDependent(request: Request, deps: AppDeps): Promise<Res
 
 type Change = "missing" | "forbidden" | "done";
 
+/** How a change reads its body and what it writes. */
+interface ChangeSteps<T> {
+  readonly read: (request: Request) => Promise<Parsed<T>>;
+  readonly apply: (tx: Tx, fid: string, data: T) => Promise<void>;
+}
+
 /** Runs an edit or delete after the sign-in check, the body check and the guardian-or-admin check. */
-async function change<T>(
-  deps: AppDeps,
-  request: Request,
-  did: string,
-  read: (request: Request) => Promise<Parsed<T>>,
-  apply: (tx: Tx, fid: string, data: T) => Promise<void>,
-): Promise<Response> {
+async function change<T>(deps: AppDeps, request: Request, did: string, { read, apply }: ChangeSteps<T>): Promise<Response> {
   const auth = await authorize(request, deps, "write");
   if (!auth.ok) return auth.response;
   const input = await read(request);
@@ -84,19 +84,19 @@ async function change<T>(
 const noBody = async (): Promise<Parsed<null>> => ({ ok: true, data: null });
 
 export const updateDependent = (request: Request, deps: AppDeps, did: string): Promise<Response> =>
-  change(
-    deps,
-    request,
-    did,
-    (r) => readJson(r, dependentInput),
-    async (tx, fid, data) => {
+  change(deps, request, did, {
+    read: (r) => readJson(r, dependentInput),
+    apply: async (tx, fid, data) => {
       tx.set(paths.dependent(fid, did), { ...dependentFields(data), updatedAt: deps.now().toISOString() }, { merge: true });
     },
-  );
+  });
 
 export const deleteDependent = (request: Request, deps: AppDeps, did: string): Promise<Response> =>
-  change(deps, request, did, noBody, async (tx, fid) => {
-    const data = await collectPeopleData(tx, fid, [did]);
-    tx.delete(paths.dependent(fid, did));
-    deletePeopleData(tx, fid, data);
+  change(deps, request, did, {
+    read: noBody,
+    apply: async (tx, fid) => {
+      const data = await collectPeopleData(tx, fid, [did]);
+      tx.delete(paths.dependent(fid, did));
+      deletePeopleData(tx, fid, data);
+    },
   });

@@ -24,7 +24,7 @@ async function AirContent({ searchParams }: Pick<PageProps<"/[lang]/air">, "sear
   // Request time from here on: the air, the clock and the rate limit are per request.
   await connection();
   const lang = await currentLang();
-  const page = await loadAirNowPage(await searchParams, await headers(), airDeps(), airLimiter, lang);
+  const page = await loadAirNowPage({ params: await searchParams, headers: await headers(), lang }, airDeps(), airLimiter);
   return <AirNowView page={page} lang={lang} />;
 }
 

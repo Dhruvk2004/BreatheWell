@@ -124,7 +124,7 @@ describe("kid cards for the demo dependents 🔒", () => {
     if (!now) throw new Error("no reading");
     for (const plan of day.rows.filter((r) => r.person.kind === "dependent")) {
       for (const lang of ["en", "hi"] as const) {
-        const card = kidCardFor(plan, now.band, lang, day.summary.hour, day.summary.date);
+        const card = kidCardFor(plan, now.band, lang, day.summary);
         expect(card.lines).toHaveLength(plan.items.length);
         const text = [card.headline, card.why, ...card.ideas, ...card.lines.map((l) => l.text)].join(" ");
         expect(kidCardProblems(text)).toEqual([]);
@@ -137,9 +137,9 @@ describe("kid cards for the demo dependents 🔒", () => {
     const riya = smog.rows.find((r) => r.person.id === "riya");
     const aarav = dayFor("severe-day", 16).rows.find((r) => r.person.id === "aarav");
     if (!riya || !aarav) throw new Error("missing");
-    expect(kidCardFor(riya, "very_poor", "en", 6, "2024-11-18").why).toMatch(/bus or metro/);
-    expect(kidCardFor(aarav, "satisfactory", "en", 16, "2025-01-31").why).toMatch(/sponge/);
+    expect(kidCardFor(riya, "very_poor", "en", { hour: 6, date: "2024-11-18" }).why).toMatch(/bus or metro/);
+    expect(kidCardFor(aarav, "satisfactory", "en", { hour: 16, date: "2025-01-31" }).why).toMatch(/sponge/);
     const dadajiLike = { ...riya, person: { ...riya.person, ageGroup: "13to17" as const }, headline: smog.rows[1].headline };
-    expect(kidCardFor(dadajiLike, "very_poor", "en", 6, "2024-11-18").why).toMatch(/Cold, still mornings/);
+    expect(kidCardFor(dadajiLike, "very_poor", "en", { hour: 6, date: "2024-11-18" }).why).toMatch(/Cold, still mornings/);
   });
 });

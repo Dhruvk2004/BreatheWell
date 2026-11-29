@@ -10,7 +10,14 @@ import { itemRecord, parsed, progressRecord } from "./records";
  * viewer's language when written in it. For a dependent, `onCard` says whether the text passes the
  * kid-card checks; an item that fails stays on the parent's view only.
  */
-export async function checklistFor(db: Db, fid: string, forId: string, date: string, lang: Lang): Promise<ChecklistItem[]> {
+export interface PersonDay {
+  readonly fid: string;
+  /** The member uid or dependent id. */
+  readonly forId: string;
+  readonly date: string;
+}
+
+export async function checklistFor(db: Db, { fid, forId, date }: PersonDay, lang: Lang): Promise<ChecklistItem[]> {
   const docs = await db.query(paths.items(fid), [
     { field: "forId", value: forId },
     { field: "date", value: date },

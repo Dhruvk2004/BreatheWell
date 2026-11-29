@@ -22,7 +22,13 @@ export function readCookie(header: string | null, name: string): string | null {
   return null;
 }
 
-function cookie(name: string, value: string, secure: boolean, maxAgeMs: number, httpOnly: boolean): string {
+interface CookieFlags {
+  readonly secure: boolean;
+  readonly maxAgeMs: number;
+  readonly httpOnly: boolean;
+}
+
+function cookie(name: string, value: string, { secure, maxAgeMs, httpOnly }: CookieFlags): string {
   return [
     `${name}=${encodeURIComponent(value)}`,
     "Path=/",
@@ -34,11 +40,11 @@ function cookie(name: string, value: string, secure: boolean, maxAgeMs: number, 
 }
 
 export const sessionCookieHeader = (value: string, secure: boolean, maxAgeMs = SESSION_TTL_MS): string =>
-  cookie(SESSION_COOKIE, value, secure, maxAgeMs, true);
+  cookie(SESSION_COOKIE, value, { secure, maxAgeMs, httpOnly: true });
 
 /** The initials hint for the header ("NS"); letters only, at most 2, never the name itself. */
 export const accountCookieHeader = (initials: string, secure: boolean, maxAgeMs = SESSION_TTL_MS): string =>
-  cookie(ACCOUNT_COOKIE, initials, secure, maxAgeMs, false);
+  cookie(ACCOUNT_COOKIE, initials, { secure, maxAgeMs, httpOnly: false });
 
 /** Both cookies cleared (sign-out, account deleted, session no longer valid). */
 export const clearedCookies = (secure: boolean): string[] => [sessionCookieHeader("", secure, 0), accountCookieHeader("", secure, 0)];

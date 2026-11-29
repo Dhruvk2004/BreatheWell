@@ -66,7 +66,7 @@ describe("checklist and invite codes", () => {
     app.db.docs.set(`families/${fid}/items/b`, item(riya, {}));
     app.db.docs.set(`families/${fid}/items/c`, item(riya, { en: "Yesterday" }, "2024-11-17"));
     app.db.docs.set(`families/${fid}/items/d`, { forId: riya, date: "2024-11-18" });
-    const list = await checklistFor(app.db, fid, riya, "2024-11-18", "en");
+    const list = await checklistFor(app.db, { fid, forId: riya, date: "2024-11-18" }, "en");
     expect(list.map((i) => i.text)).toEqual(["पानी की बोतल लें"]);
   });
 

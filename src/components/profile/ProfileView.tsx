@@ -52,10 +52,17 @@ function NoFamily({ lang }: { lang: Lang }) {
   );
 }
 
+/** Why Leave family is off: the admin must stay, or is alone. */
+function leaveNoteOf(page: ProfilePage, t: ReturnType<typeof translator>): string | null {
+  if (page.mustStay) return t("prof.leaveAdmin");
+  if (page.isAdmin) return t("prof.leaveAlone");
+  return null;
+}
+
 /** "Sharma family · Admin", Leave family (not for the admin), and the children I added. */
 function FamilyPart({ page, familyName, lang }: { page: ProfilePage; familyName: string; lang: Lang }) {
   const t = translator(lang);
-  const leaveNote = page.mustStay ? t("prof.leaveAdmin") : page.isAdmin ? t("prof.leaveAlone") : null;
+  const leaveNote = leaveNoteOf(page, t);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">

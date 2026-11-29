@@ -23,6 +23,8 @@ interface GoogleSignInProps {
 
 const noop = () => () => undefined;
 const userAgent = () => navigator.userAgent;
+/** The browser's auth client, or none while rendering on the server. */
+const pageClient = () => (typeof window === "undefined" ? null : browserAuthClient());
 
 /**
  * The adult tick and Google sign-in: Continue stays disabled until the
@@ -32,7 +34,7 @@ const userAgent = () => navigator.userAgent;
 export function GoogleSignIn({ lang, joinCode = null, next = null, buttonLabel, children, client }: GoogleSignInProps) {
   const t = translator(lang);
   const ua = useSyncExternalStore(noop, userAgent, () => "");
-  const auth = client === undefined ? (typeof window === "undefined" ? null : browserAuthClient()) : client;
+  const auth = client === undefined ? pageClient() : client;
   const [adult, setAdult] = useState(false);
   const [under18, setUnder18] = useState(false);
   const { status, start } = useSignIn(auth, joinCode, next);

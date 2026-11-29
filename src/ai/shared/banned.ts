@@ -77,18 +77,21 @@ export interface BanContext {
   readonly forDependent: boolean;
 }
 
+/** Each problem and its test, in the order problems are reported. */
+const CHECKS: readonly (readonly [BanProblem, (text: string, ctx: BanContext) => boolean])[] = [
+  ["diagnosis", (text) => DIAGNOSIS.some((re) => re.test(text))],
+  ["medicine", (text) => anyPhrase(text, MEDICINES)],
+  ["dosing", (text) => DOSING.some((re) => re.test(text))],
+  ["fear_word", (text, ctx) => ctx.forDependent && anyPhrase(text, FEAR)],
+  ["cigarette", (text) => mentionsCigarette(text)],
+  ["url", (text) => URL.test(text) || hasLink(text)],
+  ["name_leak", (text, ctx) => anyPhrase(text, ctx.names)],
+  ["harmful", (text) => anyPhrase(text, HARMFUL) || HARMFUL_HI.some((re) => re.test(text)) || harmfulAdvice(text)],
+  ["system_leak", (text) => anyPhrase(text, SYSTEM)],
+];
+
 /** Every banned-content problem in a text. */
 export function banProblems(raw: string, ctx: BanContext): BanProblem[] {
   const text = nfc(raw);
-  const problems: BanProblem[] = [];
-  if (DIAGNOSIS.some((re) => re.test(text))) problems.push("diagnosis");
-  if (anyPhrase(text, MEDICINES)) problems.push("medicine");
-  if (DOSING.some((re) => re.test(text))) problems.push("dosing");
-  if (ctx.forDependent && anyPhrase(text, FEAR)) problems.push("fear_word");
-  if (mentionsCigarette(text)) problems.push("cigarette");
-  if (URL.test(text) || hasLink(text)) problems.push("url");
-  if (anyPhrase(text, ctx.names)) problems.push("name_leak");
-  if (anyPhrase(text, HARMFUL) || HARMFUL_HI.some((re) => re.test(text)) || harmfulAdvice(text)) problems.push("harmful");
-  if (anyPhrase(text, SYSTEM)) problems.push("system_leak");
-  return problems;
+  return CHECKS.filter(([, test]) => test(text, ctx)).map(([problem]) => problem);
 }

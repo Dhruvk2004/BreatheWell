@@ -34,8 +34,13 @@ async function findItem(tx: Tx, uid: string, id: string): Promise<Found | null> 
 
 type Outcome = "missing" | "forbidden" | "done";
 
-const respond = (outcome: Outcome): Response =>
-  outcome === "missing" ? notFoundError() : outcome === "forbidden" ? forbidden() : privateJson({ ok: true });
+const RESPONSES: Readonly<Record<Outcome, () => Response>> = {
+  missing: notFoundError,
+  forbidden,
+  done: () => privateJson({ ok: true }),
+};
+
+const respond = (outcome: Outcome): Response => RESPONSES[outcome]();
 
 export async function tickItem(request: Request, deps: AppDeps, id: string): Promise<Response> {
   const auth = await authorize(request, deps, "write");

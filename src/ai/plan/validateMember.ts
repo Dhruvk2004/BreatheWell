@@ -18,14 +18,15 @@ export interface ValidPerson {
   readonly swap: (ValidWords & { readonly altId: string }) | null;
 }
 
+/** What every check in one plan reply shares: the request, the field rules and the tally of failures. */
+export interface MemberCheck {
+  readonly request: PlanRequest;
+  readonly ctx: FieldContext;
+  readonly tally: Tally;
+}
+
 /** An item's words when its ids exist, its kind is the rule's suggestion and every text passes. */
-function checkItem(
-  item: PlanOutputItem,
-  person: PlanInputPerson,
-  request: PlanRequest,
-  ctx: FieldContext,
-  tally: Tally,
-): ValidWords | null {
+function checkItem(item: PlanOutputItem, person: PlanInputPerson, { request, ctx, tally }: MemberCheck): ValidWords | null {
   const activity = person.activities.find((a) => a.id === item.activityId);
   if (!activity) return tally.fail("unknown_activity");
   if (item.kind !== activity.rule.suggestion) return tally.fail("kind_mismatch");
@@ -53,19 +54,14 @@ function checkSwap(member: PlanOutputMember, person: PlanInputPerson, ctx: Field
  * Checks one person's section: the row line must agree with the activity the row shows, each item
  * with its own rule; anything that fails is left out, so that line or item keeps its template.
  */
-export function checkMember(
-  member: PlanOutputMember,
-  person: PlanInputPerson,
-  request: PlanRequest,
-  ctx: FieldContext,
-  tally: Tally,
-): ValidPerson {
+export function checkMember(member: PlanOutputMember, person: PlanInputPerson, run: MemberCheck): ValidPerson {
+  const { request, ctx, tally } = run;
   const forDependent = isDependentToken(person.id);
   const headline = person.activities.find((a) => a.id === request.tokens.headline[person.id]);
   const line = tally.field(member.line, { cap: "rowLine", forDependent, ...(headline ? { rule: ruleFactsOf(headline) } : {}) }, ctx);
   const items: Record<string, ValidWords> = {};
   for (const item of member.items.slice(0, MAX_ITEMS)) {
-    const words = checkItem(item, person, request, ctx, tally);
+    const words = checkItem(item, person, run);
     const target = request.tokens.activities[item.activityId];
     if (words && target && !(target.activityId in items)) items[target.activityId] = words;
   }

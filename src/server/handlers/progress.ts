@@ -7,13 +7,13 @@ import { progressTotals, SWAP_KEY } from "@/domain/impact/progress";
 import type { HomeSetup } from "@/domain/libraries/homeSetup";
 import type { Mode } from "@/domain/rules/modes";
 import { planFamilyToday, UNKNOWN_HOME } from "../app/familyPlan";
+import { familyOfCaller } from "../app/caller";
 import { authorize } from "../auth/guard";
 import type { AppDeps } from "../deps";
 import { errorResponse, forbidden, notFoundError, privateJson, readJson } from "../http";
-import { familyToday, loadFamily, retainedUntil, stillInFamily, type FamilyBundle } from "../repos/family";
+import { familyToday, retainedUntil, stillInFamily, type FamilyBundle } from "../repos/family";
 import { paths } from "../repos/paths";
 import { parsed, progressRecord } from "../repos/records";
-import { readUser } from "../repos/users";
 
 /**
  * `POST /api/progress`: ticks one of today's plan items, or the plan's Swap card
@@ -44,9 +44,9 @@ export async function tickProgress(request: Request, deps: AppDeps): Promise<Res
   if (!input.ok) return input.response;
   const { uid } = auth.session;
   const { forId, key, done } = input.data;
-  const user = await readUser(auth.db, uid);
-  const bundle = user?.familyId ? await loadFamily(auth.db, user.familyId) : null;
-  if (!bundle?.family.memberUids.includes(uid)) return forbidden("You're no longer in this family.");
+  const caller = await familyOfCaller(auth.db, uid);
+  if (!caller) return forbidden("You're no longer in this family.");
+  const { bundle } = caller;
   const person = personIn(bundle, forId);
   if (!person) return notFoundError();
   if (!canTick(forId, uid, person.dependent)) return forbidden("Only they can tick their own plan.");

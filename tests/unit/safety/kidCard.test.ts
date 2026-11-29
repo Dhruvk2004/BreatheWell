@@ -26,7 +26,7 @@ describe("kid card text for every band, hour and language", () => {
     for (const { row, hour } of dependents)
       for (const band of BANDS)
         for (const lang of ["en", "hi"] as const) {
-          const card = kidCardFor(row, band, lang, hour, "2024-11-18");
+          const card = kidCardFor(row, band, lang, { hour, date: "2024-11-18" });
           for (const text of [...strings(card), kidShareText("Riya", band, card, lang).replace(/^Riya|^रिया/u, "")])
             expect(kidCardProblems(text), `${band} ${hour} ${lang}: ${text}`).toEqual([]);
         }

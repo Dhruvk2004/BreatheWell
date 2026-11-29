@@ -23,7 +23,7 @@ export async function deleteAccount(request: Request, deps: AppDeps): Promise<Re
     if (found && mustStay(found.family, uid)) return { blocked: true, soloFamily: null };
     const soloFamily = found && isAdmin(found.family, uid) ? found.fid : null;
     if (soloFamily) await closeFamily(tx, soloFamily);
-    if (found && !soloFamily) await takeOut(tx, found.fid, found.family, uid, deps.now(), "deleted");
+    if (found && !soloFamily) await takeOut(tx, found, { uid, why: "deleted", now: deps.now() });
     tx.delete(paths.user(uid));
     tx.delete(paths.health(uid));
     return { blocked: false, soloFamily };

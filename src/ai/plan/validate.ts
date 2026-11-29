@@ -66,7 +66,7 @@ export function validatePlan(raw: string, check: PlanCheck): ValidPlan | null {
   for (const member of reply.members) {
     const person: PlanInputPerson | undefined = input.members.find((m) => m.id === member.memberId);
     if (!person || tokens.people[person.id] in people) continue;
-    people[tokens.people[person.id]] = checkMember(member, person, check.request, ctx, tally);
+    people[tokens.people[person.id]] = checkMember(member, person, { request: check.request, ctx, tally });
   }
   const seen = new Set<string>();
   const home = reply.home.flatMap((tip) => {

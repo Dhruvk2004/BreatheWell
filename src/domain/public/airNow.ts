@@ -85,7 +85,12 @@ export function airNow(input: AirNowInput): AirNowModel {
     morning: morningWeather(input.weather, summary.date),
     pollutants: reading ? pollutantsAt(input.air, reading.time) : [],
     cigarettes: reading ? dayCigarettes(summary) : null,
-    stationNote: input.region !== "outside_india" && (input.city?.ncr ?? false),
-    outsideIndia: input.region === "outside_india",
+    ...placeNotes(input),
   };
+}
+
+/** Delhi NCR's station note (never outside India), and whether the place is outside India. */
+function placeNotes(input: AirNowInput): Pick<AirNowModel, "stationNote" | "outsideIndia"> {
+  const outsideIndia = input.region === "outside_india";
+  return { stationNote: !outsideIndia && (input.city?.ncr ?? false), outsideIndia };
 }

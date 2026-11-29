@@ -24,8 +24,10 @@ export function verdict(band: Band, group: Group, intensity: Intensity): Verdict
   return GUARDRAIL[band][group][COLUMN[intensity]];
 }
 
+const RANK: Readonly<Record<Verdict, number>> = { go: 0, care: 1, avoid: 2 };
+
 /** Go = 0, Care = 1, Avoid = 2: lower is better. */
-export const verdictRank = (v: Verdict): number => (v === "go" ? 0 : v === "care" ? 1 : 2);
+export const verdictRank = (v: Verdict): number => RANK[v];
 
 /** The worst of several verdicts (Go for an empty list). */
 export function worstVerdict(verdicts: readonly Verdict[]): Verdict {

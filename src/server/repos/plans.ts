@@ -43,7 +43,15 @@ export type Claim =
  * than 40 s is taken over. A current Gemini plan is "fresh"; a current Simple plan too, unless the
  * person pressed Try again. After 3 generations today the plan stays as it is ("capped").
  */
-export async function claimPlan(db: Db, fid: string, date: string, now: Date, retry: boolean): Promise<Claim> {
+export interface ClaimRequest {
+  readonly fid: string;
+  readonly date: string;
+  readonly now: Date;
+  /** The person pressed Try again. */
+  readonly retry: boolean;
+}
+
+export async function claimPlan(db: Db, { fid, date, now, retry }: ClaimRequest): Promise<Claim> {
   const path = paths.plan(fid, date);
   return db.transaction(async (tx): Promise<Claim> => {
     const plan = parsed(planRecord, await tx.get(path)) ?? planRecord.parse({});

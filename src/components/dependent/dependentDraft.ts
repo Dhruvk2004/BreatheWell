@@ -16,16 +16,21 @@ export interface DependentDraft {
   readonly cardLanguage: Lang;
 }
 
+/** The saved answers as a draft, or a blank form in the guardian's language. */
 export function dependentDraft(saved: DependentInput | null, guardianLang: Lang): DependentDraft {
+  if (!saved) {
+    const others = DEFAULT_OTHER_MODES as DependentInput["travel"]["others"];
+    return { name: "", ageGroup: null, conditions: [], picks: [], stayIn: false, main: null, others, cardLanguage: guardianLang };
+  }
   return {
-    name: saved?.name ?? "",
-    ageGroup: saved?.ageGroup ?? null,
-    conditions: saved?.conditions ?? [],
-    picks: saved?.picks.map((p) => ({ choice: p.choice, times: p.times ?? DEPENDENT_DEFAULTS[p.choice].times })) ?? [],
-    stayIn: saved ? saved.picks.length === 0 : false,
-    main: saved?.travel.main ?? null,
-    others: saved?.travel.others ?? (DEFAULT_OTHER_MODES as DependentInput["travel"]["others"]),
-    cardLanguage: saved?.cardLanguage ?? guardianLang,
+    name: saved.name,
+    ageGroup: saved.ageGroup,
+    conditions: saved.conditions,
+    picks: saved.picks.map((p) => ({ choice: p.choice, times: p.times ?? DEPENDENT_DEFAULTS[p.choice].times })),
+    stayIn: saved.picks.length === 0,
+    main: saved.travel.main,
+    others: saved.travel.others,
+    cardLanguage: saved.cardLanguage,
   };
 }
 

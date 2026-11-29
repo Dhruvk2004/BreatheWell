@@ -68,16 +68,22 @@ const keepsUsual = (sentence: string, rule: RuleFacts) =>
 const recommendsTimeToday = (text: string) =>
   sentences(text).some((s) => clauses(s).some((c) => !has(c, TOMORROW) && findTimes(c).some((t) => !isCancelled(c, t))));
 
+/** For a "move the time" rule: the text must name the best time and may not keep the usual one. */
+function moveTimeProblems(text: string, rule: RuleFacts, usual: readonly string[]): ContradictionProblem[] {
+  const best = rule.bestTime;
+  if (rule.suggestion !== "move_time" || best === null) return [];
+  const problems: ContradictionProblem[] = [];
+  if (!findTimes(text).some((t) => t.hours.some((r) => r.includes(best)))) problems.push("missing_best_time");
+  if (usual.length) problems.push("usual_time_without_skip");
+  return problems;
+}
+
 /** Every contradiction between an item's `doThis` and its rule result. */
 export function contradictions(raw: string, rule: RuleFacts): ContradictionProblem[] {
   // "eight am", "आठ बजे" and "८ बजे" are times too.
   const text = normaliseNumbers(nfc(raw));
-  const problems: ContradictionProblem[] = [];
   const usual = sentences(text).filter((s) => keepsUsual(s, rule));
-  if (rule.suggestion === "move_time" && rule.bestTime !== null) {
-    if (!findTimes(text).some((t) => t.hours.some((r) => r.includes(rule.bestTime as number)))) problems.push("missing_best_time");
-    if (usual.length) problems.push("usual_time_without_skip");
-  }
+  const problems = moveTimeProblems(text, rule, usual);
   if (rule.suggestion === "switch_mode" && rule.switchTo && !has(text, MODE_WORDS[rule.switchTo])) problems.push("missing_switch_mode");
   if (rule.verdictAtUsual === "avoid" && usual.some((s) => has(s, GO))) problems.push("go_word_on_avoid");
   if (rule.verdictAtUsual === "go" && rule.suggestion === "as_planned" && has(text, AVOID)) problems.push("avoid_word_on_go");

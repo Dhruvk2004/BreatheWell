@@ -26,8 +26,13 @@ export function usePlaceSearch(query: string, lang: Lang) {
       const { searchPlaces } = await import("@/data/openMeteo/geocode");
       const found = await searchPlaces(query, lang);
       if (!live) return;
-      setResults(found.ok ? found.value : []);
-      setStatus(found.ok ? (found.value.length ? "results" : "none") : "error");
+      if (!found.ok) {
+        setResults([]);
+        setStatus("error");
+        return;
+      }
+      setResults(found.value);
+      setStatus(found.value.length ? "results" : "none");
     }, DEBOUNCE_MS);
     return () => {
       live = false;

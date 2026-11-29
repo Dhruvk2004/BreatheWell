@@ -12,10 +12,22 @@ export type Departure = "left" | "removed" | "deleted";
  * (an accepted v1 limit) and every item, tick and plan section of all of them. Their
  * own profile stays unless the account is deleted; a removed member is told once, by family name.
  */
-export async function takeOut(tx: Tx, fid: string, family: FamilyRecord, uid: string, now: Date, why: Departure): Promise<void> {
+export interface FamilyAt {
+  readonly fid: string;
+  readonly family: FamilyRecord;
+}
+
+/** Who leaves, why, and when. */
+export interface Exit {
+  readonly uid: string;
+  readonly why: Departure;
+  readonly now: Date;
+}
+
+export async function takeOut(tx: Tx, { fid, family }: FamilyAt, { uid, why, now }: Exit): Promise<void> {
   const dependents = await dependentsAddedBy(tx, fid, uid);
   const data = await collectPeopleData(tx, fid, [uid, ...dependents]);
-  removeFromFamily(tx, fid, uid, dependents, data);
+  removeFromFamily(tx, fid, { uid, dependents }, data);
   tx.set(paths.family(fid), { memberUids: family.memberUids.filter((m) => m !== uid) }, { merge: true });
   if (why !== "deleted") {
     const removedFrom = why === "removed" ? family.name : null;

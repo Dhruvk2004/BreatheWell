@@ -27,9 +27,13 @@ export function privateJson(data: unknown, status = 200, cookies: readonly strin
 }
 
 /** An error body with a code the client can branch on and a plain-English message. */
-export function errorResponse(status: number, code: string, message: string, headers: HeadersInit = {}, extra: object = {}): Response {
-  const body = { error: { code, message, ...extra } };
-  return json(body, status, { "Cache-Control": "no-store", ...headers });
+export function errorResponse(status: number, code: string, message: string, headers: HeadersInit = {}): Response {
+  return errorWith(status, { code, message }, headers);
+}
+
+/** An error response whose body carries more than a code and a message (e.g. the fields to fix). */
+function errorWith(status: number, error: { code: string; message: string; fields?: unknown }, headers: HeadersInit = {}): Response {
+  return json({ error }, status, { "Cache-Control": "no-store", ...headers });
 }
 
 /** 429 with Retry-After. */
@@ -94,7 +98,7 @@ export async function readJson<S extends z.ZodType>(request: Request, schema: S)
   const parsed = schema.safeParse(value);
   if (parsed.success) return { ok: true, data: parsed.data };
   const fields = fieldErrors(parsed.error.issues);
-  return { ok: false, response: errorResponse(400, "invalid_input", "Some details need fixing.", {}, { fields }) };
+  return { ok: false, response: errorWith(400, { code: "invalid_input", message: "Some details need fixing.", fields }) };
 }
 
 /**

@@ -21,7 +21,15 @@ export async function familyCodes(tx: Tx, fid: string): Promise<string[]> {
  * Writes a new code: valid for 24 h and 8 joins; `expireAt` lets the daily clean-up delete it one day
  * after expiry. Only the server reads or writes `joinCodes`.
  */
-export function writeCode(tx: Tx, code: string, fid: string, uid: string, now: Date): { code: string; expiresAt: string } {
+export interface NewCode {
+  readonly code: string;
+  readonly fid: string;
+  /** The member who made the code. */
+  readonly uid: string;
+  readonly now: Date;
+}
+
+export function writeCode(tx: Tx, { code, fid, uid, now }: NewCode): { code: string; expiresAt: string } {
   const record = codeRecord(now);
   const expireAt = new Date(Date.parse(record.expiresAt) + DAY_MS).toISOString();
   tx.set(paths.joinCode(code), { familyId: fid, createdBy: uid, ...record, createdAt: now.toISOString(), expireAt });

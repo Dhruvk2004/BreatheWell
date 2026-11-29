@@ -2,10 +2,16 @@
 
 import { MapPin } from "lucide-react";
 import { useRef, type ReactNode } from "react";
-import { translator, type Lang } from "@/i18n/t";
+import { translator, type Lang, type MessageKey } from "@/i18n/t";
 import { btn, noteNeutral } from "../ui/styles";
 import { PlaceSearch } from "./PlaceSearch";
-import { useLocate } from "./useLocate";
+import { useLocate, type LocateState } from "./useLocate";
+
+const CTA: Readonly<Record<LocateState, MessageKey>> = {
+  idle: "landing.cta.air",
+  locating: "landing.locating",
+  denied: "landing.useLocation",
+};
 
 /**
  * The landing's way to a place: the location note above the button, "Check the
@@ -29,7 +35,7 @@ export function PlaceFinder({ lang, children }: { lang: Lang; children?: ReactNo
         <div className="grid gap-3 sm:flex sm:flex-wrap">
           <button type="button" onClick={locate} disabled={state === "locating"} className={`${btn.primary} disabled:opacity-70`}>
             <MapPin className="size-5" aria-hidden="true" />
-            {t(state === "denied" ? "landing.useLocation" : state === "locating" ? "landing.locating" : "landing.cta.air")}
+            {t(CTA[state])}
           </button>
           {children}
         </div>

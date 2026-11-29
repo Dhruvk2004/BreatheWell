@@ -49,12 +49,19 @@ export interface GenerateClient {
   };
 }
 
+/** The numeric `status` an SDK error carries, or null. */
+const httpStatusOf = (error: unknown): number | null =>
+  error && typeof error === "object" && "status" in error && typeof error.status === "number" ? error.status : null;
+
+/** A 4xx other than 408 is the request's fault; anything else counts as the server's. */
+const kindOfStatus = (status: number): ModelFailure => (status >= 400 && status < 500 && status !== 408 ? "client_error" : "server_error");
+
 /** The failure kind of a thrown SDK error: HTTP status first, then aborts and timeouts. */
 export function failureOf(error: unknown): ModelError {
   if (error instanceof ModelError) return error;
-  const status = error && typeof error === "object" && "status" in error && typeof error.status === "number" ? error.status : null;
+  const status = httpStatusOf(error);
   if (status === 429) return new ModelError("rate_limited", status);
-  if (status !== null) return new ModelError(status >= 400 && status < 500 && status !== 408 ? "client_error" : "server_error", status);
+  if (status !== null) return new ModelError(kindOfStatus(status), status);
   const name = error instanceof Error ? error.name : "";
   return new ModelError(name === "AbortError" || name === "TimeoutError" ? "timeout" : "server_error");
 }

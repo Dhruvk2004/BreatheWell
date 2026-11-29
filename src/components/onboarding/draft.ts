@@ -26,19 +26,28 @@ export interface Draft {
 
 export type Step = "start" | "about" | "age" | "health" | "activities" | "travel" | "summary" | "quickHealth" | "quickWalk" | "quickTravel";
 
+/** The answers not asked yet: the quick path's walk time starts early. */
+const QUICK_START = { quickWalk: "early", quickTravel: null } as const;
+
+/** The saved profile as a draft, or a blank one with the Google name and the page's language. */
 export function initialDraft(saved: ProfileInput | null, googleName: string, lang: Lang): Draft {
-  return {
-    name: saved?.name ?? googleName,
-    language: saved?.language ?? lang,
-    ageGroup: saved?.ageGroup ?? null,
-    conditions: saved?.conditions ?? [],
-    shareWith: saved?.shareWith ?? "self",
-    activities: saved?.activities ?? [],
-    stayIn: saved ? saved.activities.length === 0 : false,
-    travel: { main: saved?.travel.main ?? null, tripLength: saved?.travel.tripLength ?? "15to45", others: saved?.travel.others ?? [] },
-    quickWalk: "early",
-    quickTravel: null,
-  };
+  if (!saved) {
+    const travel = { main: null, tripLength: "15to45", others: [] } as const;
+    return {
+      name: googleName,
+      language: lang,
+      ageGroup: null,
+      conditions: [],
+      shareWith: "self",
+      activities: [],
+      stayIn: false,
+      travel,
+      ...QUICK_START,
+    };
+  }
+  const { name, language, ageGroup, conditions, shareWith, activities, travel } = saved;
+  const stayIn = activities.length === 0;
+  return { name, language, ageGroup, conditions, shareWith, activities, stayIn, travel: { ...travel }, ...QUICK_START };
 }
 
 /**

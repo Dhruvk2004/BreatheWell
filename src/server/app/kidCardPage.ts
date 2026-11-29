@@ -21,13 +21,13 @@ export async function loadKidCard(viewer: InFamily, id: string, deps: AppDeps): 
   const date = familyToday(deps.now());
   const [planned, checklist, done] = await Promise.all([
     planFamilyToday(viewer.bundle, viewer.uid, deps.air),
-    checklistFor(dbOf(deps), viewer.bundle.id, id, date, lang),
+    checklistFor(dbOf(deps), { fid: viewer.bundle.id, forId: id, date }, lang),
     tickedKeys(dbOf(deps), viewer.bundle.id, id, date),
   ]);
   const plan = planned.day?.rows.find((r) => r.person.id === id);
   const now = planned.day?.summary.now;
   if (!plan || !now || !planned.day) return { kid: null, person, lang };
-  const card = kidCardFor(plan, now.band, lang, planned.day.summary.hour, planned.day.summary.date);
+  const card = kidCardFor(plan, now.band, lang, planned.day.summary);
   const shareText = kidShareText(person.name, now.band, card, lang);
   const onCard = checklist.filter((c) => c.onCard);
   return { kid: { name: person.name, band: now.band, card, plan, shareText, checklist: onCard, ticks: { forId: id, done } }, person, lang };

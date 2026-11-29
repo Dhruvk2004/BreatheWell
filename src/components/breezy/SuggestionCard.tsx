@@ -52,23 +52,31 @@ export function SuggestionCard({ card, scope, index }: { card: BreezyCard; scope
         {t("breezy.suggestion")}
       </p>
       <h2 className="m-0 text-lg font-bold">{card.title}</h2>
-      {target && (
-        <p className="m-0 text-sm text-ink-muted">
-          {t("breezy.for", { name: target.name })} · {whenLine({ date: card.date, time: slot.time }, lang)}
-        </p>
-      )}
+      {target && <ForLine card={card} target={target} time={slot.time} lang={lang} />}
       {slot.verdict && card.activity && <VerdictChip verdict={slot.verdict} lang={lang} />}
       {card.why && <p className="m-0">{card.why}</p>}
       {!card.forId && card.action !== "share" && !added && <WhoIsThisFor people={people} chosen={chosen} onPick={setChosen} lang={lang} />}
       {target && slot.blocked && <p className={noteInfo}>{t("breezy.whoAvoid", { name: target.name })}</p>}
       <CardActions card={card} scope={scope} target={slot.blocked ? null : target} time={slot.time} added={added} onAdded={setAdded} />
-      {card.picture && target?.kind === "adult" ? (
-        <PicturePanel picture={card.picture} factId={card.factId} lang={lang} />
-      ) : (
-        card.factId && <WhyPanel lang={lang} factId={card.factId} />
-      )}
+      <CardWhy card={card} target={target} lang={lang} />
     </article>
   );
+}
+
+/** "For: Dadaji · Today, 3:00 pm". */
+function ForLine({ card, target, time, lang }: { card: BreezyCard; target: Target; time: string | null; lang: Lang }) {
+  const t = translator(lang);
+  return (
+    <p className="m-0 text-sm text-ink-muted">
+      {t("breezy.for", { name: target.name })} · {whenLine({ date: card.date, time }, lang)}
+    </p>
+  );
+}
+
+/** Why?: "Picture it" for an adult's timed card, the fact panel otherwise. */
+function CardWhy({ card, target, lang }: { card: BreezyCard; target: Target | null; lang: Lang }) {
+  if (card.picture && target?.kind === "adult") return <PicturePanel picture={card.picture} factId={card.factId} lang={lang} />;
+  return card.factId ? <WhyPanel lang={lang} factId={card.factId} /> : null;
 }
 
 interface ActionsProps {

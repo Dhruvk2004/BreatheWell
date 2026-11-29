@@ -82,6 +82,11 @@ export async function breezyAction(request: Request, deps: AppDeps): Promise<Res
   const adder = bundle.members.find((m) => m.uid === uid)?.record.name ?? user.name;
   const saved = await addItem(auth.db, bundle.id, { body, forId: target.id, by: { uid, name: adder }, now: deps.now() });
   if (!saved) return forbidden();
+  return privateJson(confirmation(body, target, uid, adder));
+}
+
+/** What the sheet shows after saving: whether it reaches the kid card, and a WhatsApp text for another adult. */
+function confirmation(body: ActionBody, target: Target, uid: string, adder: string) {
   // The kid card shows the text in its own language and checks only that (repos/items.ts), so the
   // confirmation says the same.
   const onCard = target.kind === "adult" || passesKidChecks(body.item[target.language]);
@@ -89,5 +94,5 @@ export async function breezyAction(request: Request, deps: AppDeps): Promise<Res
     target.kind === "adult" && target.id !== uid
       ? t(target.language, "breezy.wa.text", { name: target.name, text: body.item[target.language], from: adder })
       : null;
-  return privateJson({ ok: true, onCard, whatsapp });
+  return { ok: true, onCard, whatsapp };
 }

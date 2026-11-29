@@ -37,6 +37,12 @@ export interface Session {
   readonly googleName: string;
 }
 
+/** When the user's sessions became valid: never for a disabled account, else the revocation time (0 if none). */
+function validAfterOf(user: { tokensValidAfterTime?: string; disabled?: boolean }): number {
+  if (user.disabled) return Number.POSITIVE_INFINITY;
+  return user.tokensValidAfterTime ? Date.parse(user.tokensValidAfterTime) : 0;
+}
+
 export class SessionVerifier {
   private readonly validAfter: Record<SessionKind, TtlCache<number>>;
 
@@ -74,7 +80,7 @@ export class SessionVerifier {
     if (after === undefined) {
       try {
         const user = await this.auth.getUser(claims.uid);
-        after = user.disabled ? Number.POSITIVE_INFINITY : user.tokensValidAfterTime ? Date.parse(user.tokensValidAfterTime) : 0;
+        after = validAfterOf(user);
       } catch {
         // The account no longer exists (or Auth is unreachable): refuse this request, ask again next time.
         return true;

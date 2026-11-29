@@ -52,15 +52,34 @@ function wordsOf(stored: StoredWords, tokens: Readonly<Record<string, string>>, 
 
 const EMPTY = { rows: {}, items: {}, swaps: {}, home: {}, together: null };
 
-/** The words for today's rows, items, swaps, home tips and Help the air. */
-export function planWords(stored: StoredPlan | null, rows: readonly PersonPlan[], ctx: WordsContext): PlanWords {
-  const plan = stored?.plan ?? null;
+type Tokens = Readonly<Record<string, string>>;
+type Section = StoredPlan["sections"][string];
+
+/** When the words were made, and whether a generation is pending, capped for today or may be retried. */
+function statusOf(plan: StoredPlan["plan"] | null, ctx: WordsContext) {
   const current = isCurrent(plan);
   const generations = plan?.generations ?? 0;
   const capped = !current && generations >= MAX_GENERATIONS;
   const canRetry = ctx.canGenerate && current && plan?.source === "template" && generations < MAX_GENERATIONS;
-  const status = { generatedAt: plan?.generatedAt ?? null, pending: ctx.canGenerate && !current && !capped, capped, canRetry };
-  if (!stored || plan?.source !== "gemini") return { source: "template", ...status, ...EMPTY };
+  return { generatedAt: plan?.generatedAt ?? null, pending: ctx.canGenerate && !current && !capped, capped, canRetry };
+}
+
+/** A person's headline line, only while its activity and rule result are unchanged since generation. */
+function lineOf(section: Section, row: PersonPlan, tokens: Tokens, ctx: WordsContext): string | null {
+  const { line } = section;
+  const fits = line && row.headline?.activity.id === line.activityId && sameRule(line.rule, snapshotOf(row.headline.plan));
+  return fits ? render(line.text, tokens, ctx) : null;
+}
+
+/** A person's swap words, with the alternative they belong to. */
+function swapOf(section: Section, tokens: Tokens, ctx: WordsContext): (Words & { altId: string }) | null {
+  if (!section.swap) return null;
+  const swap = wordsOf(section.swap, tokens, ctx);
+  return swap ? { ...swap, altId: section.swap.altId } : null;
+}
+
+/** The stored line, items and swap words for each of today's rows. */
+function rowWords(stored: StoredPlan, rows: readonly PersonPlan[], ctx: WordsContext) {
   const { tokens } = stored.plan;
   const rowsOut: Record<string, string> = {};
   const items: Record<string, Record<string, Words>> = {};
@@ -68,14 +87,22 @@ export function planWords(stored: StoredPlan | null, rows: readonly PersonPlan[]
   for (const row of rows) {
     const section = stored.sections[row.person.id];
     if (!section) continue;
-    const { line } = section;
-    const fits = line && row.headline?.activity.id === line.activityId && sameRule(line.rule, snapshotOf(row.headline.plan));
-    const lineText = fits ? render(line.text, tokens, ctx) : null;
+    const lineText = lineOf(section, row, tokens, ctx);
     if (lineText) rowsOut[row.person.id] = lineText;
     items[row.person.id] = itemsOf(section, row, tokens, ctx);
-    const swap = section.swap ? wordsOf(section.swap, tokens, ctx) : null;
-    if (swap && section.swap) swaps[row.person.id] = { ...swap, altId: section.swap.altId };
+    const swap = swapOf(section, tokens, ctx);
+    if (swap) swaps[row.person.id] = swap;
   }
+  return { rowsOut, items, swaps };
+}
+
+/** The words for today's rows, items, swaps, home tips and Help the air. */
+export function planWords(stored: StoredPlan | null, rows: readonly PersonPlan[], ctx: WordsContext): PlanWords {
+  const plan = stored?.plan ?? null;
+  const status = statusOf(plan, ctx);
+  if (!stored || plan?.source !== "gemini") return { source: "template", ...status, ...EMPTY };
+  const { tokens } = stored.plan;
+  const { rowsOut, items, swaps } = rowWords(stored, rows, ctx);
   const home = Object.fromEntries(stored.plan.home.flatMap((t) => toEntry(t.tipId, wordsOf(t, tokens, ctx))));
   const together = stored.plan.together ? wordsOf(stored.plan.together, tokens, ctx) : null;
   // Every Gemini sentence on screen counts, so Monsoon "Made by" is shown whenever one is (design rule).
@@ -101,7 +128,7 @@ export function pageSource(words: PlanWords, id: string): PlanWords["source"] {
 
 const toEntry = (key: string, words: Words | null): [string, Words][] => (words ? [[key, words]] : []);
 
-function itemsOf(section: StoredPlan["sections"][string], row: PersonPlan, tokens: Readonly<Record<string, string>>, ctx: WordsContext) {
+function itemsOf(section: Section, row: PersonPlan, tokens: Tokens, ctx: WordsContext) {
   const items: Record<string, Words> = {};
   for (const { activity, plan } of row.items) {
     const stored = section.items[activity.id];

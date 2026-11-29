@@ -18,6 +18,6 @@ export async function loadKidPage(id: string, query: DemoQuery, lang: Lang, deps
   const plan = data.day.rows.find((r) => r.person.id === id);
   const now = data.day.summary.now;
   if (!plan || !now) return null;
-  const card = kidCardFor(plan, now.band, lang, data.day.summary.hour, data.day.summary.date);
+  const card = kidCardFor(plan, now.band, lang, data.day.summary);
   return { data, person, plan, band: now.band, card, shareText: kidShareText(person.name[lang], now.band, card, lang) };
 }

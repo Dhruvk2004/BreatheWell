@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import { translator, type Lang } from "@/i18n/t";
+import { translator, type Lang, type MessageKey } from "@/i18n/t";
 import type { OnboardingPage } from "@/view/app";
 import { btn } from "../ui/styles";
 import type { Step } from "./draft";
@@ -40,6 +40,19 @@ function Progress({ step, lang }: { step: Step; lang: Lang }) {
   );
 }
 
+/** The heading: a welcome on the start screen, else the step's title. */
+function titleOf(step: Step, name: string, t: ReturnType<typeof translator>): string {
+  if (step !== "start") return t(TITLE[step] ?? "onb.metaTitle");
+  return name.trim() ? t("onb.welcome", { name }) : t("onb.welcomeAnon");
+}
+
+/** The main button's label. */
+function actionOf(saving: boolean, step: Step, last: boolean): MessageKey {
+  if (saving) return "common.saving";
+  if (step === "summary") return "onb.looksGood";
+  return last ? "quick.done" : "common.next";
+}
+
 /**
  * Onboarding: one screen at a time with Back and Next keeping every answer; the
  * standard five steps and a summary, or the 60+ quick path. Saved once, at the end.
@@ -47,13 +60,8 @@ function Progress({ step, lang }: { step: Step; lang: Lang }) {
 export function Onboarding({ page, lang }: { page: OnboardingPage; lang: Lang }) {
   const t = translator(lang);
   const { heading, draft, set, intent, setIntent, index, step, last, showErrors, status, back, next } = useOnboarding(page, lang);
-  const title =
-    step === "start"
-      ? draft.name.trim()
-        ? t("onb.welcome", { name: draft.name })
-        : t("onb.welcomeAnon")
-      : t(TITLE[step] ?? "onb.metaTitle");
-  const action = status === "saving" ? "common.saving" : step === "summary" ? "onb.looksGood" : last ? "quick.done" : "common.next";
+  const title = titleOf(step, draft.name, t);
+  const action = actionOf(status === "saving", step, last);
   return (
     <div className="mx-auto grid w-full max-w-[34rem] gap-5">
       {index > 0 && (

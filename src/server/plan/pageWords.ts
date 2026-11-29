@@ -16,7 +16,12 @@ import { planWords } from "./words";
  * `pending` tells the client to ask for a generation; it is never set without Gemini, before
  * 5 am or once the day's budget is spent (the template is the answer then).
  */
-export async function loadPlanWords(db: Db, bundle: FamilyBundle, planned: FamilyPlanDay, deps: AppDeps, lang: Lang): Promise<PlanWords> {
+export interface PlanFor {
+  readonly bundle: FamilyBundle;
+  readonly planned: FamilyPlanDay;
+}
+
+export async function loadPlanWords(db: Db, deps: AppDeps, { bundle, planned }: PlanFor, lang: Lang): Promise<PlanWords> {
   const day = planned.day;
   const [stored, budget] = await Promise.all([
     readStoredPlan(db, bundle.id, familyToday(deps.now())),

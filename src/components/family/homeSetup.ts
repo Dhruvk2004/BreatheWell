@@ -62,8 +62,10 @@ export const QUESTIONS: readonly { key: keyof HomeSetup; label: MessageKey; why:
   ];
 
 /** The stored value as a radio value ("yes"/"no" for the vent), and back. */
-export const asAnswer = (home: HomeSetup, key: keyof HomeSetup): Answer =>
-  key === "freshAirVent" ? (home.freshAirVent ? "yes" : "no") : String(home[key]);
+export function asAnswer(home: HomeSetup, key: keyof HomeSetup): Answer {
+  if (key === "freshAirVent") return home.freshAirVent ? "yes" : "no";
+  return String(home[key]);
+}
 export const fromAnswer = (key: keyof HomeSetup, answer: Answer): Partial<HomeSetup> =>
   key === "freshAirVent" ? { freshAirVent: answer === "yes" } : ({ [key]: answer } as Partial<HomeSetup>);
 

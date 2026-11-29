@@ -21,7 +21,7 @@ export async function leaveFamily(request: Request, deps: AppDeps): Promise<Resp
     const found = await callerFamily(tx, uid);
     if (!found) return "no_family" as const;
     if (isAdmin(found.family, uid)) return mustStay(found.family, uid) ? ("admin_with_members" as const) : ("admin_alone" as const);
-    await takeOut(tx, found.fid, found.family, uid, deps.now(), "left");
+    await takeOut(tx, found, { uid, why: "left", now: deps.now() });
     return "left" as const;
   });
   if (result === "no_family") return notFoundError();
@@ -46,7 +46,7 @@ export async function removeMember(request: Request, deps: AppDeps, target: stri
         record: parsed(joinCodeRecord, await tx.get(paths.joinCode(code))),
       })),
     );
-    await takeOut(tx, found.fid, found.family, target, deps.now(), "removed");
+    await takeOut(tx, found, { uid: target, why: "removed", now: deps.now() });
     for (const { code, record } of codes) {
       if (record && !record.removedUids.includes(target))
         tx.set(paths.joinCode(code), { removedUids: [...record.removedUids, target] }, { merge: true });

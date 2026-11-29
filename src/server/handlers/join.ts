@@ -10,7 +10,15 @@ import { errorResponse, privateJson, readJson } from "../http";
 import { markPlanStale } from "../repos/family";
 import { allowJoinAttempt } from "../repos/joinAttempts";
 import { paths } from "../repos/paths";
-import { familyRecord, joinCodeRecord, parsed, userRecord, type FamilyRecord, type UserRecord } from "../repos/records";
+import {
+  familyRecord,
+  joinCodeRecord,
+  parsed,
+  userRecord,
+  type FamilyRecord,
+  type JoinCodeRecord,
+  type UserRecord,
+} from "../repos/records";
 
 /**
  * `POST /api/join`: a signed-in adult with no family, a valid active unexpired code, a family under
@@ -30,7 +38,24 @@ type Outcome =
 const adminName = async (tx: Tx, family: FamilyRecord): Promise<string> =>
   firstName(parsed(userRecord, await tx.get(paths.user(family.adminUid)))?.name ?? "");
 
-function addMember(tx: Tx, fid: string, family: FamilyRecord, user: UserRecord, uid: string, code: string, now: Date): void {
+/** One join attempt: the transaction, who is joining, with which code, and when. */
+interface Attempt {
+  readonly tx: Tx;
+  readonly uid: string;
+  readonly code: string;
+  readonly now: Date;
+}
+
+/** What the code points at: the joiner's profile, the code, its family, and any other family they are in. */
+interface Found {
+  readonly user: UserRecord;
+  readonly record: JoinCodeRecord;
+  readonly family: FamilyRecord;
+  readonly other: FamilyRecord | null;
+}
+
+function addMember({ tx, uid, code, now }: Attempt, { record, family, user }: Found): void {
+  const fid = record.familyId;
   const at = now.toISOString();
   const { language, onboarded } = user;
   tx.set(paths.family(fid), { memberUids: [...family.memberUids, uid] }, { merge: true });
@@ -46,13 +71,21 @@ function addMember(tx: Tx, fid: string, family: FamilyRecord, user: UserRecord, 
   markPlanStale(tx, fid, now);
 }
 
-async function join(tx: Tx, uid: string, code: string, now: Date): Promise<Outcome> {
+/** Reads the joiner, the code and its family (null when any is missing), and the family they are in now. */
+async function readAttempt({ tx, uid, code }: Attempt): Promise<Found | null> {
   const user = parsed(userRecord, await tx.get(paths.user(uid)));
   const record = parsed(joinCodeRecord, await tx.get(paths.joinCode(code)));
   const family = record ? parsed(familyRecord, await tx.get(paths.family(record.familyId))) : null;
   const other =
     user?.familyId && user.familyId !== record?.familyId ? parsed(familyRecord, await tx.get(paths.family(user.familyId))) : null;
-  if (!user || !record || !family) return { kind: "not_found" };
+  return user && record && family ? { user, record, family, other } : null;
+}
+
+async function join(attempt: Attempt): Promise<Outcome> {
+  const { tx, uid, code, now } = attempt;
+  const found = await readAttempt(attempt);
+  if (!found) return { kind: "not_found" };
+  const { user, record, family, other } = found;
   if (!user.adultConfirmedAt) return { kind: "not_adult" };
   if (user.familyId === record.familyId && family.memberUids.includes(uid)) return { kind: "already_member", familyName: family.name };
   // A familyId whose family is gone, or no longer lists the user, is "no family".
@@ -62,7 +95,7 @@ async function join(tx: Tx, uid: string, code: string, now: Date): Promise<Outco
   if (record.removedUids.includes(uid)) return { kind: "removed", adminName: admin };
   if (codeState(record, now) === "expired") return { kind: "expired", adminName: admin };
   if (family.memberUids.length >= MAX_ADULTS) return { kind: "full", familyName: family.name, adminName: admin };
-  addMember(tx, record.familyId, family, user, uid, code, now);
+  addMember(attempt, found);
   tx.set(paths.joinCode(code), { uses: record.uses + 1 }, { merge: true });
   return { kind: "joined", familyName: family.name };
 }
@@ -91,7 +124,7 @@ export async function joinFamily(request: Request, deps: AppDeps): Promise<Respo
     return errorResponse(429, "too_many_tries", "Too many tries. Wait 10 minutes.", { "Retry-After": "600" });
   }
   const code = normaliseCode(input.data.code);
-  const outcome: Outcome = code ? await auth.db.transaction((tx) => join(tx, uid, code, deps.now())) : { kind: "not_found" };
+  const outcome: Outcome = code ? await auth.db.transaction((tx) => join({ tx, uid, code, now: deps.now() })) : { kind: "not_found" };
   await settle();
   if (outcome.kind === "joined") deps.log("member_joined", { uid });
   return privateJson(outcome, STATUS[outcome.kind]);

@@ -38,19 +38,13 @@ export function confirmNote(card: Pick<BreezyCard, "onCard">, target: Target, la
   return t(card.onCard ? "breezy.confirm.kid" : "breezy.confirm.notOnCard", { name: target.name });
 }
 
+function addedKey(card: Pick<BreezyCard, "action">, target: Target, onCard: boolean): MessageKey {
+  if (target.self) return plan(card) ? "breezy.added.myPlan" : "breezy.added.myChecklist";
+  if (target.kind === "adult") return plan(card) ? "breezy.added.plan" : "breezy.added.checklist";
+  if (!onCard) return "breezy.added.notOnCard";
+  return plan(card) ? "breezy.added.kidPlan" : "breezy.added.kidChecklist";
+}
+
 export function addedLine(card: Pick<BreezyCard, "action">, target: Target, onCard: boolean, lang: Lang): string {
-  const key: MessageKey = target.self
-    ? plan(card)
-      ? "breezy.added.myPlan"
-      : "breezy.added.myChecklist"
-    : target.kind === "adult"
-      ? plan(card)
-        ? "breezy.added.plan"
-        : "breezy.added.checklist"
-      : !onCard
-        ? "breezy.added.notOnCard"
-        : plan(card)
-          ? "breezy.added.kidPlan"
-          : "breezy.added.kidChecklist";
-  return translator(lang)(key, { name: target.name });
+  return translator(lang)(addedKey(card, target, onCard), { name: target.name });
 }

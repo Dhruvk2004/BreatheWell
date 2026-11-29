@@ -16,9 +16,10 @@ export const KID_HEADLINE: Readonly<Record<Band, { en: string; hi: string }>> = 
   severe: b("The air is very smoky {part}. Stay inside.", "{part} हवा में बहुत धुआँ है। घर में रहो।"),
 };
 
+const PART_OF_DAY = { morning: b("this morning", "आज सुबह"), day: b("today", "आज") };
+
 /** "this morning" before noon, otherwise "today". */
-export const partOfDay = (hour: number, lang: Lang): string =>
-  hour < 12 ? (lang === "en" ? "this morning" : "आज सुबह") : lang === "en" ? "today" : "आज";
+export const partOfDay = (hour: number, lang: Lang): string => (hour < 12 ? PART_OF_DAY.morning : PART_OF_DAY.day)[lang];
 
 /** Labels on the card's activity lines. */
 export const KID_LABEL: Readonly<Record<ActivityType, { en: string; hi: string }>> = {

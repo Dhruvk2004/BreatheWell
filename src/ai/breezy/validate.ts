@@ -61,7 +61,14 @@ interface About {
   readonly forDependent: boolean;
 }
 
-function problems(text: string, lang: Lang, cap: number, check: BreezyCheck, about: About): string[] {
+/** One text as shown, its language and its length cap. */
+interface Field {
+  readonly text: string;
+  readonly lang: Lang;
+  readonly cap: number;
+}
+
+function problems({ text, lang, cap }: Field, check: BreezyCheck, about: About): string[] {
   const tokens = [...text.matchAll(PLAN_TOKEN)].map((m) => m[1]);
   const reasons: string[] = tokens.some((t) => !(t in check.nameOf)) ? ["unknown_token"] : [];
   if ([...filled(text, check.nameOf).trim()].length > cap) reasons.push("too_long");
@@ -91,10 +98,10 @@ function validCard(card: BreezyOutputCard, check: BreezyCheck, lang: Lang): Vali
     forDependent: forMemberId !== null && isDependentToken(forMemberId),
   };
   const failed = [
-    ...problems(card.title, lang, BREEZY_CAPS.title, check, about),
-    ...problems(card.why, lang, BREEZY_CAPS.why, check, about),
-    ...problems(card.item.en, "en", BREEZY_CAPS.item, check, about),
-    ...problems(card.item.hi, "hi", BREEZY_CAPS.item, check, about),
+    ...problems({ text: card.title, lang, cap: BREEZY_CAPS.title }, check, about),
+    ...problems({ text: card.why, lang, cap: BREEZY_CAPS.why }, check, about),
+    ...problems({ text: card.item.en, lang: "en", cap: BREEZY_CAPS.item }, check, about),
+    ...problems({ text: card.item.hi, lang: "hi", cap: BREEZY_CAPS.item }, check, about),
   ];
   return failed.length === 0 ? { ...rest, forToken: forMemberId } : null;
 }
@@ -109,7 +116,7 @@ export function validateBreezy(raw: string, check: BreezyCheck): ValidReply | nu
   const viewer = check.input.viewer;
   const about: About = { defaults: viewer ? [viewer] : [], date: "today", forDependent: mentionsDependent };
   const failed = [
-    ...problems(text, lang, BREEZY_CAPS.reply, check, about),
+    ...problems({ text, lang, cap: BREEZY_CAPS.reply }, check, about),
     ...replyContradictions(text, check.input.people, check.input.viewer),
   ];
   if (text.length === 0 || failed.length > 0) return null;

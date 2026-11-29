@@ -63,18 +63,18 @@ export function SettingsView({ page, joinedAt, code, lang }: Props) {
   );
 }
 
+/** "Created the family", "Joined via code, …", or nothing. */
+function howJoined(p: PersonView, joinedAt: Props["joinedAt"], t: ReturnType<typeof translator>): string | null {
+  if (p.admin) return t("set.createdFamily");
+  return p.joinedAt ? t("set.joinedVia", { time: joinedAt[p.id] ?? "" }) : null;
+}
+
 /** Members with how they joined; the admin can remove anyone but themself. */
 function Members({ page, joinedAt, lang }: Omit<Props, "code">) {
   const t = translator(lang);
   const { family } = page;
   const line = (p: PersonView) =>
-    [
-      t(`age.${p.ageGroup}`),
-      p.admin ? t("set.createdFamily") : p.joinedAt ? t("set.joinedVia", { time: joinedAt[p.id] ?? "" }) : null,
-      p.onboarded ? null : t("set.settingUp"),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    [t(`age.${p.ageGroup}`), howJoined(p, joinedAt, t), p.onboarded ? null : t("set.settingUp")].filter(Boolean).join(" · ");
   return (
     <section aria-labelledby="members-h" className="grid gap-2">
       <h2 id="members-h" className={h2}>

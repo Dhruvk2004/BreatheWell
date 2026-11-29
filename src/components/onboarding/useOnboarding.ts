@@ -8,6 +8,12 @@ import type { OnboardingPage } from "@/view/app";
 import { initialDraft, sameStep, stepReady, stepsFor, toInput, type Draft, type Step } from "./draft";
 import type { Intent } from "./StartStep";
 
+/** Where the saved profile goes next: Today, Join, or Create family. */
+function afterSave(hasFamily: boolean, intent: Intent): "/today" | "/join" | "/family/new" {
+  if (hasFamily) return "/today";
+  return intent === "join" ? "/join" : "/family/new";
+}
+
 /**
  * The onboarding wizard's state: the draft, the current step, Back/Next with focus
  * moved to the new heading, and the one save at the end (then Create family, Join or Today).
@@ -35,12 +41,16 @@ export function useOnboarding(page: OnboardingPage, lang: Lang) {
     setStatus("saving");
     try {
       await saveProfile(input);
-      router.push(page.hasFamily ? "/today" : intent === "join" ? "/join" : "/family/new");
+      router.push(afterSave(page.hasFamily, intent));
     } catch {
       setStatus("failed");
     }
   };
-  const next = () => (!stepReady(step, draft) ? setShowErrors(true) : last ? void save() : go(index + 1));
+  const next = () => {
+    if (!stepReady(step, draft)) setShowErrors(true);
+    else if (last) void save();
+    else go(index + 1);
+  };
   const set = (patch: Partial<Draft>) => {
     if (!current) setCurrent(step); // pin the place before the age answer changes the path
     setDraft((d) => ({ ...d, ...patch }));

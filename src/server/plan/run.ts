@@ -16,19 +16,21 @@ export interface RunDeps {
   log(event: string, fields?: Record<string, string | number | boolean>): void;
 }
 
+/** The family day one generation is for, and the checked request for it. */
+export interface GenerationJob {
+  readonly fid: string;
+  readonly date: string;
+  readonly day: FamilyDay;
+  readonly check: PlanCheck;
+}
+
 /**
  * Runs one claimed generation and saves it: Gemini's checked words, or a Simple plan
  * when the reply was invalid twice, timed out or the budget said no. Logs outcome codes and
  * latency only, never a prompt, a reply or a name.
  */
-export async function runGeneration(
-  deps: RunDeps,
-  fid: string,
-  date: string,
-  day: FamilyDay,
-  check: PlanCheck,
-  budgetMs?: number,
-): Promise<"gemini" | "template"> {
+export async function runGeneration(deps: RunDeps, job: GenerationJob, budgetMs?: number): Promise<"gemini" | "template"> {
+  const { fid, date, day, check } = job;
   const generated = await generatePlan(
     check,
     { model: deps.model, now: () => deps.now().getTime(), reserve: () => reserveGeminiCall(deps.db, "plan", deps.now()) },

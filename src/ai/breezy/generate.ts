@@ -30,7 +30,13 @@ export interface BreezyResult {
   readonly outcome: BreezyOutcome;
 }
 
-async function once(check: BreezyCheck, question: string, history: string, deps: BreezyDeps, timeoutMs: number): Promise<BreezyResult> {
+/** The question and the conversation so far. */
+interface Asked {
+  readonly question: string;
+  readonly history: string;
+}
+
+async function once(check: BreezyCheck, { question, history }: Asked, deps: BreezyDeps, timeoutMs: number): Promise<BreezyResult> {
   if (!(await deps.reserve())) return { reply: null, outcome: "quota" };
   try {
     const raw = await deps.model.generateJson({
@@ -51,8 +57,9 @@ async function once(check: BreezyCheck, question: string, history: string, deps:
 /** Asks Gemini (and once more after a quick refusal) and validates the reply; never throws. */
 export async function askGemini(check: BreezyCheck, question: string, history: string, deps: BreezyDeps): Promise<BreezyResult> {
   const started = deps.now?.();
-  const first = await once(check, question, history, deps, BREEZY_BUDGET_MS);
+  const asked = { question, history };
+  const first = await once(check, asked, deps, BREEZY_BUDGET_MS);
   if (first.outcome !== "server_error" || started === undefined || !deps.now) return first;
   const left = BREEZY_BUDGET_MS - (deps.now() - started);
-  return left >= RETRY_MIN_LEFT_MS ? once(check, question, history, deps, left) : first;
+  return left >= RETRY_MIN_LEFT_MS ? once(check, asked, deps, left) : first;
 }

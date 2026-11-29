@@ -14,7 +14,10 @@ export interface FoundTime {
 
 const morning = (h: number) => (h === 12 ? 0 : h);
 const afternoon = (h: number) => (h < 12 ? h + 12 : h);
-const night = (h: number) => (h >= 8 && h < 12 ? h + 12 : h === 12 ? 0 : h);
+const night = (h: number) => {
+  if (h >= 8 && h < 12) return h + 12;
+  return h === 12 ? 0 : h;
+};
 /** Day parts in Hindi, Hinglish and English ("सुबह 8 बजे", "subah 8 baje", "8 in the morning"). */
 const PARTS: Record<string, (h: number) => number> = {
   सुबह: morning,
@@ -51,7 +54,8 @@ const readingsOf =
   (part: string | undefined) =>
   (h: number): number[] => {
     const fn = part ? PARTS[part.toLowerCase()] : undefined;
-    return fn ? [fn(h)] : h === 12 ? [12, 0] : [h, h + 12];
+    if (fn) return [fn(h)];
+    return h === 12 ? [12, 0] : [h, h + 12];
   };
 
 const enHour = (h: number, pm: boolean) => (h % 12) + (pm ? 12 : 0);

@@ -20,7 +20,7 @@ export async function regenerateCode(request: Request, deps: AppDeps): Promise<R
     const old = await familyCodes(tx, found.fid);
     const code = await freshCode(tx, deps.randomBytes);
     for (const stale of old) tx.delete(paths.joinCode(stale));
-    return writeCode(tx, code, found.fid, uid, deps.now());
+    return writeCode(tx, { code, fid: found.fid, uid, now: deps.now() });
   });
   return result ? privateJson(result, 201) : forbidden("Only the family admin can make a new code.");
 }

@@ -42,14 +42,19 @@ export interface SweepResult {
   readonly complete: boolean;
 }
 
+/** One run's limits: the cut-off time, the deletes left, whether time is up, and the batch size. */
+interface RunLimits {
+  readonly now: Date;
+  readonly left: () => number;
+  readonly timeUp: () => boolean;
+  readonly batch: number;
+}
+
 /** Empties one group in batches; returns the count and whether the group is now empty. */
 async function sweepGroup(
   sweeper: ExpiredSweeper,
   group: ExpiringGroup,
-  now: Date,
-  left: () => number,
-  timeUp: () => boolean,
-  batch: number,
+  { now, left, timeUp, batch }: RunLimits,
 ): Promise<{ count: number; empty: boolean }> {
   let count = 0;
   while (left() - count > 0 && !timeUp()) {
@@ -75,7 +80,7 @@ export async function sweepExpired(sweeper: ExpiredSweeper, clock: () => Date, b
       complete = false;
       break;
     }
-    const { count, empty } = await sweepGroup(sweeper, group, now, left, timeUp, budget.batch);
+    const { count, empty } = await sweepGroup(sweeper, group, { now, left, timeUp, batch: budget.batch });
     if (count > 0) deleted[group] = count;
     total += count;
     if (!empty) complete = false;

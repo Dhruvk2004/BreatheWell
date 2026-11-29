@@ -4,9 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { addDependent, updateDependent } from "@/client/actions";
 import { errorCode } from "@/client/api";
-import { translator, type Lang } from "@/i18n/t";
+import { translator, type Lang, type MessageKey } from "@/i18n/t";
 import type { DependentPage } from "@/view/app";
 import { dependentBody, dependentDraft, type DependentDraft } from "./dependentDraft";
+
+/** The error line for a failed save's code. */
+function saveErrorKey(code: string): MessageKey {
+  if (code === "too_many") return "dep.full";
+  if (code === "forbidden") return "dep.forbidden";
+  return "common.error";
+}
 
 /** The form's state and Save: add or update through `/api/dependent`, then back to Today. */
 export function useDependentForm(page: DependentPage, lang: Lang) {
@@ -29,8 +36,7 @@ export function useDependentForm(page: DependentPage, lang: Lang) {
       router.push("/today");
       router.refresh();
     } catch (failure) {
-      const code = errorCode(failure);
-      setError(t(code === "too_many" ? "dep.full" : code === "forbidden" ? "dep.forbidden" : "common.error"));
+      setError(t(saveErrorKey(errorCode(failure))));
       setBusy(false);
     }
   };

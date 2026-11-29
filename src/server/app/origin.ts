@@ -31,7 +31,11 @@ export function siteOrigin(appOrigin: string | null, headers: Headers, trust: Or
   const raw = (trust.forwardedHost ? first(headers.get("x-forwarded-host")) : null) ?? first(headers.get("host"));
   const known = raw !== null && HOST.test(raw) && (LOCAL.test(raw) || trust.hosts.some((h) => h.toLowerCase() === raw.toLowerCase()));
   const host = known ? raw : FALLBACK;
-  const forwarded = first(headers.get("x-forwarded-proto"));
-  const proto = forwarded === "http" || forwarded === "https" ? forwarded : LOCAL.test(host) ? "http" : "https";
-  return `${proto}://${host}`;
+  return `${protoOf(first(headers.get("x-forwarded-proto")), host)}://${host}`;
+}
+
+/** The forwarded protocol when it is http or https, else http for a local dev host and https otherwise. */
+function protoOf(forwarded: string | null, host: string): string {
+  if (forwarded === "http" || forwarded === "https") return forwarded;
+  return LOCAL.test(host) ? "http" : "https";
 }

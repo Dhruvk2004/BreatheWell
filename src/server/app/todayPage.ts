@@ -28,7 +28,7 @@ export async function loadToday(viewer: InFamily, deps: AppDeps, lang: Lang = "e
   const family = familyView(viewer.bundle, viewer.uid);
   const planned = await planFamilyToday(viewer.bundle, viewer.uid, deps.air);
   const [words, week] = await Promise.all([
-    loadPlanWords(db, viewer.bundle, planned, deps, lang),
+    loadPlanWords(db, deps, { bundle: viewer.bundle, planned }, lang),
     weekTotals(db, family.id, familyToday(deps.now())),
   ]);
   const air = airView(planned, deps.now());
@@ -53,10 +53,10 @@ export async function loadMember(viewer: InFamily, id: string, deps: AppDeps, la
   const date = familyToday(deps.now());
   const planned = await planFamilyToday(viewer.bundle, viewer.uid, deps.air);
   const [checklist, ticked, conditions, words] = await Promise.all([
-    checklistFor(db, family.id, id, date, viewer.user.language),
+    checklistFor(db, { fid: family.id, forId: id, date }, viewer.user.language),
     tickedKeys(db, family.id, id, date),
     visibleConditions(viewer, id, deps),
-    loadPlanWords(db, viewer.bundle, planned, deps, lang),
+    loadPlanWords(db, deps, { bundle: viewer.bundle, planned }, lang),
   ]);
   const air = airView(planned, deps.now());
   const plan = air.day?.rows.find((r) => r.person.id === id) ?? null;

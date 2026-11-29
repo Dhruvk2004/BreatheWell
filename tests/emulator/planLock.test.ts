@@ -99,7 +99,7 @@ describe("plan lock on the emulator", () => {
 
   it("five claims racing in Firestore transactions: exactly one wins, the rest are busy", async () => {
     const db = firestoreDb(firestore!);
-    const claims = await Promise.all(Array.from({ length: 5 }, () => claimPlan(db, fid, DATE, NOW, false)));
+    const claims = await Promise.all(Array.from({ length: 5 }, () => claimPlan(db, { fid, date: DATE, now: NOW, retry: false })));
     expect(claims.filter((c) => c.kind === "claimed")).toHaveLength(1);
     expect(claims.filter((c) => c.kind === "busy")).toHaveLength(4);
     expect(await planDoc()).toMatchObject({ generations: 1 });

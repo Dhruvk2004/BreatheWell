@@ -37,12 +37,22 @@ export type Needs = "account" | "family" | "no_family" | "signed_out";
  * nobody signed in. Without Firebase every signed-in page shows Sign-in's "not configured" state.
  */
 export function redirectFor(viewer: Viewer, needs: Needs, here: string): string | null {
-  if (needs === "signed_out")
-    return viewer.kind === "signed_in" ? (viewer.bundle && viewer.user.onboarded ? "/today" : "/onboarding") : null;
+  if (needs === "signed_out") return viewer.kind === "signed_in" ? homeOf(viewer) : null;
   if (viewer.kind !== "signed_in") return `/sign-in?next=${encodeURIComponent(here)}`;
   if (needs === "family" && !viewer.bundle) return "/onboarding";
-  if (needs === "no_family") return viewer.bundle ? "/today" : viewer.user.onboarded ? null : "/onboarding";
+  if (needs === "no_family") return noFamilyRedirect(viewer);
   return null;
+}
+
+type SignedIn = Extract<Viewer, { kind: "signed_in" }>;
+
+/** Today for a finished profile with a family, else onboarding. */
+const homeOf = (viewer: SignedIn): string => (viewer.bundle && viewer.user.onboarded ? "/today" : "/onboarding");
+
+/** Create family: Today when there is a family already, onboarding for an unfinished profile. */
+function noFamilyRedirect(viewer: SignedIn): string | null {
+  if (viewer.bundle) return "/today";
+  return viewer.user.onboarded ? null : "/onboarding";
 }
 
 /** Sign-in works only with the Admin SDK and the web config (else the "not configured" state). */

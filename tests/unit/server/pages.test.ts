@@ -43,21 +43,21 @@ describe("GET /api/air", () => {
 describe("Air now page loader", () => {
   const headers = new Headers({ "x-forwarded-for": "203.0.113.5" });
   it("covers no place, rate limited, unavailable and ready", async () => {
-    expect(await loadAirNowPage({}, headers, deps(), new RateLimiter(5, 1000), "en")).toEqual({ kind: "no_place" });
+    expect(await loadAirNowPage({ params: {}, headers, lang: "en" }, deps(), new RateLimiter(5, 1000))).toEqual({ kind: "no_place" });
     const one = new RateLimiter(1, 1000);
-    await loadAirNowPage({ lat: "1", lon: "1" }, headers, deps(), one, "en");
-    expect(await loadAirNowPage({ lat: "1", lon: "1" }, headers, deps(), one, "en")).toEqual({ kind: "rate_limited" });
+    await loadAirNowPage({ params: { lat: "1", lon: "1" }, headers, lang: "en" }, deps(), one);
+    expect(await loadAirNowPage({ params: { lat: "1", lon: "1" }, headers, lang: "en" }, deps(), one)).toEqual({ kind: "rate_limited" });
     const down = deps({ fetchAir: vi.fn(async () => ({ ok: false as const, error: "http" as const })) });
-    expect(await loadAirNowPage({ lat: "28.56", lon: "77.21" }, headers, down, new RateLimiter(5, 1000), "en")).toMatchObject({
+    expect(
+      await loadAirNowPage({ params: { lat: "28.56", lon: "77.21" }, headers, lang: "en" }, down, new RateLimiter(5, 1000)),
+    ).toMatchObject({
       kind: "unavailable",
       place: { name: null },
     });
     const ready = await loadAirNowPage(
-      { lat: "28.56", lon: "77.21", place: "Green Park", cc: "IN" },
-      headers,
+      { params: { lat: "28.56", lon: "77.21", place: "Green Park", cc: "IN" }, headers, lang: "en" },
       deps(),
       new RateLimiter(5, 1000),
-      "en",
     );
     if (ready.kind !== "ready") throw new Error(ready.kind);
     expect(ready.place.name).toBe("Green Park");
@@ -137,7 +137,11 @@ describe("runtime and manifest", () => {
 
 describe("Air now wiring", () => {
   it("builds no community message without a 24-hour average", async () => {
-    const page = await loadAirNowPage({ lat: "28.56", lon: "77.21" }, new Headers(), deps(), new RateLimiter(5, 1000), "hi");
+    const page = await loadAirNowPage(
+      { params: { lat: "28.56", lon: "77.21" }, headers: new Headers(), lang: "hi" },
+      deps(),
+      new RateLimiter(5, 1000),
+    );
     if (page.kind !== "ready") throw new Error(page.kind);
     expect(page.place.label).toBe("लगभग 28.56, 77.21 के आस-पास की जगह");
     const noAvg = { ...page.model, summary: { ...page.model.summary, avg24: null } };

@@ -49,11 +49,17 @@ function timeRejected(time: FoundTime, activity: BreezyActivity, target: Target,
   return !hours.some(fits);
 }
 
+/** The people named in a sentence, else everyone (when nobody is the default), else the defaults. */
+function whoOf(named: readonly string[], anyone: boolean, scope: TimeScope): readonly string[] {
+  if (named.length) return named;
+  return anyone ? scope.people : scope.defaults;
+}
+
 /** The people and day a sentence is about. */
 function targetOf(sentence: string, scope: TimeScope): Target {
   const named = scope.people.filter((p) => sentence.includes(`{${p}}`));
   const anyone = named.length === 0 && scope.defaults.length === 0;
-  const who = named.length ? named : anyone ? scope.people : scope.defaults;
+  const who = whoOf(named, anyone, scope);
   const date: CardDate = TOMORROW.some((w) => containsPhrase(sentence, w)) ? "tomorrow" : scope.date;
   return { who, anyone, date };
 }

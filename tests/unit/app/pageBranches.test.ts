@@ -69,7 +69,7 @@ describe("plan storage with bad docs", () => {
     expect(Object.keys(stored?.sections ?? {}).length).toBeGreaterThan(0);
     app.db.docs.set(`families/${fid}/plans/${DATE}`, { generations: "many" });
     expect(await readStoredPlan(app.db, fid, DATE)).toBeNull();
-    expect(await claimPlan(app.db, fid, DATE, NOW, false)).toEqual({ kind: "claimed", since: NOW.toISOString() });
+    expect(await claimPlan(app.db, { fid, date: DATE, now: NOW, retry: false })).toEqual({ kind: "claimed", since: NOW.toISOString() });
   });
 
   it("deletes the sections of people no longer in the new plan", async () => {

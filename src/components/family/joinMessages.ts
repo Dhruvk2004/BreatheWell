@@ -7,6 +7,11 @@ export interface JoinProblem {
   readonly adminName?: string;
 }
 
+/** Expired or removed: names the admin when the server revealed one. */
+function adminLine(code: "expired" | "removed", admin: string, t: ReturnType<typeof translator>): string {
+  return admin ? t(`join.err.${code}`, { admin }) : t(`join.err.${code}Anon`);
+}
+
 /** The join error line for a server code. */
 export function joinMessage(problem: JoinProblem, lang: Lang): string {
   const t = translator(lang);
@@ -14,9 +19,8 @@ export function joinMessage(problem: JoinProblem, lang: Lang): string {
   const admin = problem.adminName ?? "";
   switch (problem.code) {
     case "expired":
-      return admin ? t("join.err.expired", { admin }) : t("join.err.expiredAnon");
     case "removed":
-      return admin ? t("join.err.removed", { admin }) : t("join.err.removedAnon");
+      return adminLine(problem.code, admin, t);
     case "full":
       return t("join.err.full", { family, admin });
     case "in_other_family":

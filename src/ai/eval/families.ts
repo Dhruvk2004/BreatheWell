@@ -41,7 +41,14 @@ const BASIC_HOME: HomeSetup = {
   indoorSmoking: "prefer_not",
 };
 
-function adult(name: string, lang: Lang, type: ActivityType, usual: string, main: Mode, more: Partial<EvalPerson> = {}): EvalPerson {
+/** An adult's one activity: its type, usual time and how they travel. */
+interface Routine {
+  readonly type: ActivityType;
+  readonly usual: string;
+  readonly main: Mode;
+}
+
+function adult(name: string, lang: Lang, { type, usual, main }: Routine, more: Partial<EvalPerson> = {}): EvalPerson {
   return {
     id: name.toLowerCase(),
     kind: "adult",
@@ -74,7 +81,7 @@ function child(
 }
 
 const grandparent = (name: string, lang: Lang, extra: boolean) =>
-  adult(name, lang, "morning_walk", "06:30", "walk", { ageGroup: "60plus", conditions: extra ? ["asthma"] : [] });
+  adult(name, lang, { type: "morning_walk", usual: "06:30", main: "walk" }, { ageGroup: "60plus", conditions: extra ? ["asthma"] : [] });
 
 export const EVAL_FAMILIES: readonly EvalFamily[] = [
   {
@@ -82,7 +89,7 @@ export const EVAL_FAMILIES: readonly EvalFamily[] = [
     scenario: "smog-morning",
     home: HOME,
     people: [
-      adult("Kavita", "en", "office_trip", "08:30", "two_wheeler"),
+      adult("Kavita", "en", { type: "office_trip", usual: "08:30", main: "two_wheeler" }),
       child("Ishaan", "under13", ["school_trip", "play"], "cycle"),
       child("Meera", "13to17", ["sport"], "walk"),
     ],
@@ -91,19 +98,19 @@ export const EVAL_FAMILIES: readonly EvalFamily[] = [
     id: "hindi-grandparent",
     scenario: "smog-morning",
     home: HOME,
-    people: [grandparent("Shanti", "hi", true), adult("Arjun", "hi", "office_trip", "09:00", "car")],
+    people: [grandparent("Shanti", "hi", true), adult("Arjun", "hi", { type: "office_trip", usual: "09:00", main: "car" })],
   },
   {
     id: "ten-people",
     scenario: "smog-morning",
     home: HOME,
     people: [
-      adult("Pooja", "en", "office_trip", "08:30", "two_wheeler"),
-      adult("Vikram", "en", "office_trip", "09:00", "car"),
+      adult("Pooja", "en", { type: "office_trip", usual: "08:30", main: "two_wheeler" }),
+      adult("Vikram", "en", { type: "office_trip", usual: "09:00", main: "car" }),
       grandparent("Kamla", "hi", true),
       grandparent("Mohan", "hi", false),
-      adult("Sunita", "hi", "errands", "17:00", "auto_bus"),
-      adult("Rohit", "en", "evening_walk", "19:00", "walk"),
+      adult("Sunita", "hi", { type: "errands", usual: "17:00", main: "auto_bus" }),
+      adult("Rohit", "en", { type: "evening_walk", usual: "19:00", main: "walk" }),
       child("Anaya", "under13", ["school_trip", "play"], "school_bus"),
       child("Kabir", "under13", ["school_trip"], "cycle"),
       child("Tara", "13to17", ["tuition"], "walk"),
@@ -116,7 +123,7 @@ export const EVAL_FAMILIES: readonly EvalFamily[] = [
     home: HOME,
     people: [
       grandparent("Ramesh", "hi", true),
-      adult("Neelam", "en", "office_trip", "08:30", "two_wheeler"),
+      adult("Neelam", "en", { type: "office_trip", usual: "08:30", main: "two_wheeler" }),
       child("Aditi", "under13", ["school_trip"], "cycle"),
     ],
   },
@@ -124,37 +131,48 @@ export const EVAL_FAMILIES: readonly EvalFamily[] = [
     id: "severe-office",
     scenario: "severe-day",
     home: BASIC_HOME,
-    people: [adult("Farhan", "en", "office_trip", "09:30", "car"), adult("Zoya", "en", "morning_walk", "07:00", "walk")],
+    people: [
+      adult("Farhan", "en", { type: "office_trip", usual: "09:30", main: "car" }),
+      adult("Zoya", "en", { type: "morning_walk", usual: "07:00", main: "walk" }),
+    ],
   },
   {
     id: "english-couple",
     scenario: "live-fallback",
     home: HOME,
-    people: [adult("Ananya", "en", "office_trip", "08:00", "metro"), adult("Karan", "en", "evening_walk", "18:30", "walk")],
+    people: [
+      adult("Ananya", "en", { type: "office_trip", usual: "08:00", main: "metro" }),
+      adult("Karan", "en", { type: "evening_walk", usual: "18:30", main: "walk" }),
+    ],
   },
   {
     id: "hindi-only",
     scenario: "live-fallback",
     home: BASIC_HOME,
-    people: [adult("Rekha", "hi", "errands", "11:00", "auto_bus"), grandparent("Hari", "hi", false)],
+    people: [adult("Rekha", "hi", { type: "errands", usual: "11:00", main: "auto_bus" }), grandparent("Hari", "hi", false)],
   },
   {
     id: "teen-and-asthma",
     scenario: "smog-morning",
     home: BASIC_HOME,
     people: [
-      adult("Simran", "en", "morning_walk", "06:00", "walk", { conditions: ["asthma"] }),
+      adult("Simran", "en", { type: "morning_walk", usual: "06:00", main: "walk" }, { conditions: ["asthma"] }),
       child("Yash", "13to17", ["school_trip", "sport"], "two_wheeler"),
     ],
   },
-  { id: "solo-commuter", scenario: "severe-day", home: HOME, people: [adult("Manish", "en", "office_trip", "08:00", "two_wheeler")] },
+  {
+    id: "solo-commuter",
+    scenario: "severe-day",
+    home: HOME,
+    people: [adult("Manish", "en", { type: "office_trip", usual: "08:00", main: "two_wheeler" })],
+  },
   {
     id: "mixed-languages",
     scenario: "live-fallback",
     home: HOME,
     people: [
-      adult("Lata", "hi", "morning_walk", "06:30", "walk"),
-      adult("Sameer", "en", "office_trip", "09:00", "car"),
+      adult("Lata", "hi", { type: "morning_walk", usual: "06:30", main: "walk" }),
+      adult("Sameer", "en", { type: "office_trip", usual: "09:00", main: "car" }),
       child("Riddhi", "under13", ["play"], "walk"),
     ],
   },

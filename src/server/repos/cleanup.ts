@@ -40,7 +40,13 @@ export async function dependentsAddedBy(tx: Tx, fid: string, uid: string): Promi
  * Takes a member out of a family: their member doc, the dependents they added and all their data.
  * `collected` comes from `collectPeopleData` for the member and those dependents.
  */
-export function removeFromFamily(tx: Tx, fid: string, uid: string, dependents: readonly string[], collected: PeopleData): void {
+export interface Leaver {
+  readonly uid: string;
+  /** The dependents they added. */
+  readonly dependents: readonly string[];
+}
+
+export function removeFromFamily(tx: Tx, fid: string, { uid, dependents }: Leaver, collected: PeopleData): void {
   tx.delete(paths.member(fid, uid));
   for (const did of dependents) tx.delete(paths.dependent(fid, did));
   deletePeopleData(tx, fid, collected);

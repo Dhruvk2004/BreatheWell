@@ -18,13 +18,13 @@ const placeLabel = (name: string | null, lat: number, lon: number, lang: Lang): 
  * public as `/api/air`), loads the grid cell's air, builds the model with the clock in the place's
  * time zone and the community message in the page language. The page only renders the result.
  */
-export async function loadAirNowPage(
-  params: SearchParams,
-  headers: Headers,
-  deps: AirDeps,
-  limiter: RateLimiter,
-  lang: Lang,
-): Promise<AirNowPage> {
+export interface AirNowRequest {
+  readonly params: SearchParams;
+  readonly headers: Headers;
+  readonly lang: Lang;
+}
+
+export async function loadAirNowPage({ params, headers, lang }: AirNowRequest, deps: AirDeps, limiter: RateLimiter): Promise<AirNowPage> {
   const query = parsePlaceQuery(params);
   if (!query) return { kind: "no_place" };
   if (!checkClient(limiter, headers).allowed) return { kind: "rate_limited" };

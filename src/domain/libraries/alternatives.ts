@@ -43,15 +43,26 @@ export interface AlternativeContext {
   readonly severeDay: boolean;
 }
 
-function fits(alt: Alternative, ctx: AlternativeContext): boolean {
+/** It replaces the person's usual mode and switches to one they can use. */
+function modeFits(alt: Alternative, ctx: AlternativeContext): boolean {
   if (alt.from && !alt.from.includes(ctx.main)) return false;
-  if (alt.to && !ctx.options.includes(alt.to)) return false;
+  return !alt.to || ctx.options.includes(alt.to);
+}
+
+/** The routine has one of its activities, and the trip is a length it suits. */
+function routineFits(alt: Alternative, ctx: AlternativeContext): boolean {
   if (alt.activities && !alt.activities.some((a) => ctx.activities.includes(a))) return false;
-  if (alt.tripLengths && !alt.tripLengths.includes(ctx.tripLength)) return false;
+  return !alt.tripLengths || alt.tripLengths.includes(ctx.tripLength);
+}
+
+/** The day's best band, a Severe day and the home set-up allow it. */
+function dayFits(alt: Alternative, ctx: AlternativeContext): boolean {
   if (alt.bestBandMax && bandRank(ctx.bestBand) > bandRank(alt.bestBandMax)) return false;
   if (alt.severeOnly && !ctx.severeDay) return false;
   return !alt.home || (ctx.home !== null && alt.home(ctx.home));
 }
+
+const fits = (alt: Alternative, ctx: AlternativeContext): boolean => modeFits(alt, ctx) && routineFits(alt, ctx) && dayFits(alt, ctx);
 
 /**
  * The alternatives code allows for one person today: Gemini picks one of these and

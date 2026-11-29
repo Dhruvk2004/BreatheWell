@@ -116,6 +116,7 @@ export type FamilyRecord = z.infer<typeof familyRecord>;
 export type MemberRecord = z.infer<typeof memberRecord>;
 export type DependentRecord = z.infer<typeof dependentRecord>;
 export type ItemRecord = z.infer<typeof itemRecord>;
+export type JoinCodeRecord = z.infer<typeof joinCodeRecord>;
 
 /** Parses a stored document, or null when it is missing or not the expected shape. */
 export function parsed<S extends z.ZodType>(schema: S, data: unknown): z.output<S> | null {
